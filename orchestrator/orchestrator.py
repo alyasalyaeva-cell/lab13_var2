@@ -76,6 +76,7 @@ class Orchestrator:
                 break
 
     async def process_ticket(self, ticket: dict) -> dict:
+        """Обработка тикета с retry до max_retries и таймаутом timeout секунд."""
         ticket_id = ticket.get("id", str(uuid.uuid4()))
         ticket["id"] = ticket_id
         self.metrics["tasks_submitted"] += 1
