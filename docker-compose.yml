@@ -1,0 +1,110 @@
+version: '3.8'
+
+services:
+  nats:
+    image: nats:2.10-alpine
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    command: ["-js", "-m", "8222"]
+
+  orchestrator:
+    build:
+      context: .
+      dockerfile: Dockerfile.python
+    environment:
+      - NATS_URL=nats://nats:4222
+    depends_on:
+      nats:
+        condition: service_started
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.python
+    ports:
+      - "8000:8000"
+    environment:
+      - NATS_URL=nats://nats:4222
+    depends_on:
+      nats:
+        condition: service_started
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000
+
+  classifier:
+    build:
+      context: .
+      dockerfile: Dockerfile.go
+      args:
+        AGENT_PATH: agents/classifier
+    environment:
+      - AGENT_ID=classifier-1
+      - NATS_URL=nats://nats:4222
+    depends_on:
+      nats:
+        condition: service_started
+
+  classifier-2:
+    build:
+      context: .
+      dockerfile: Dockerfile.go
+      args:
+        AGENT_PATH: agents/classifier
+    environment:
+      - AGENT_ID=classifier-2
+      - NATS_URL=nats://nats:4222
+    depends_on:
+      nats:
+        condition: service_started
+
+  classifier-3:
+    build:
+      context: .
+      dockerfile: Dockerfile.go
+      args:
+        AGENT_PATH: agents/classifier
+    environment:
+      - AGENT_ID=classifier-3
+      - NATS_URL=nats://nats:4222
+    depends_on:
+      nats:
+        condition: service_started
+
+  kb_search:
+    build:
+      context: .
+      dockerfile: Dockerfile.go
+      args:
+        AGENT_PATH: agents/kb_search
+    environment:
+      - AGENT_ID=kb_search-1
+      - NATS_URL=nats://nats:4222
+    depends_on:
+      nats:
+        condition: service_started
+
+  response_gen:
+    build:
+      context: .
+      dockerfile: Dockerfile.go
+      args:
+        AGENT_PATH: agents/response_gen
+    environment:
+      - AGENT_ID=response_gen-1
+      - NATS_URL=nats://nats:4222
+    depends_on:
+      nats:
+        condition: service_started
+
+  escalation:
+    build:
+      context: .
+      dockerfile: Dockerfile.go
+      args:
+        AGENT_PATH: agents/escalation
+    environment:
+      - AGENT_ID=escalation-1
+      - NATS_URL=nats://nats:4222
+    depends_on:
+      nats:
+        condition: service_started
