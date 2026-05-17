@@ -30,7 +30,7 @@ func main() {
 
 	taskCounter := 0
 
-	nc.Subscribe("tasks.classify", func(m *nats.Msg) {
+	nc.QueueSubscribe("tasks.classify", "classifiers", func(m *nats.Msg) {
 		taskCounter++
 		startTime := time.Now()
 

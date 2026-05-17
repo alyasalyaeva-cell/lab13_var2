@@ -43,6 +43,7 @@ services:
     depends_on:
       nats:
         condition: service_started
+    # Задание 7: queue group "classifiers" для балансировки между 3 экземплярами
 
   classifier-2:
     build:
