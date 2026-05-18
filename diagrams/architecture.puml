@@ -1,0 +1,45 @@
+@startuml
+!theme plain
+
+title Архитектура мультиагентной системы автоматизации техподдержки
+
+rectangle "REST API\n(FastAPI)" as API
+rectangle "Оркестратор\n(Python)" as Orchestrator
+
+queue "NATS Message Broker" as NATS
+
+rectangle "Агент классификации\nтикетов (Go)" as Classifier
+rectangle "Агент поиска\nпо БЗ (Go)" as KBSearch
+rectangle "Агент генерации\nответов (Go)" as ResponseGen
+rectangle "Агент эскалации\n(Go)" as Escalation
+
+rectangle "Ticket" as Ticket
+rectangle "Classification" as Classification
+rectangle "KB Articles" as KB
+rectangle "Response" as Response
+rectangle "Escalation" as Esc
+
+API --> Orchestrator : HTTP POST /tickets
+Orchestrator --> NATS : tasks.classify
+NATS --> Classifier : consume
+Classifier --> NATS : tasks.classified
+NATS --> Orchestrator : on_classified
+
+Orchestrator --> NATS : tasks.kb_search
+NATS --> KBSearch : consume
+KBSearch --> NATS : tasks.kb_found
+NATS --> Orchestrator : on_kb_found
+
+Orchestrator --> NATS : tasks.response_gen
+NATS --> ResponseGen : consume
+ResponseGen --> NATS : tasks.response_generated
+NATS --> Orchestrator : on_response
+
+alt requires_review or low_confidence
+    Orchestrator --> NATS : tasks.escalate
+    NATS --> Escalation : consume
+    Escalation --> NATS : tasks.escalated
+    NATS --> Orchestrator : on_escalated
+end
+
+@enduml
